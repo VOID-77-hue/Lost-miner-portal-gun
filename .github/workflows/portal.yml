@@ -20,13 +20,44 @@ jobs:
           set -e
           SRC=$(find . -name PortalMod.java | head -n 1)
           test -n "$SRC" || { echo "PortalMod.java topilmadi"; exit 1; }
-          DIR=$(dirname "$SRC")
           mkdir -p out/classes out/mod
           javac -encoding UTF-8 --release 8 -d out/classes "$SRC"
           D8=$(ls "$ANDROID_HOME"/build-tools/*/d8 | sort -V | tail -n 1)
           "$D8" --min-api 21 --output out $(find out/classes -name '*.class')
           cp out/classes.dex out/mod/portal.dex
-          cp "$DIR"/mod.json "$DIR"/*.png out/mod/
+          python3 - <<'PY'
+          import json, struct, zlib
+          def png(name, rows):
+              pal = {'a':(30,30,38,255), 'b':(225,230,235,255), 'c':(120,128,140,255),
+                     'd':(40,150,255,255), 'e':(255,140,20,255), '.':(0,0,0,0)}
+              raw = b''.join(b'\0' + bytes(v for ch in r for v in pal[ch]) for r in rows)
+              def part(t, d):
+                  return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+              head = struct.pack('>IIBBBBB', len(rows[0]), len(rows), 8, 6, 0, 0, 0)
+              open('out/mod/' + name, 'wb').write(b'\x89PNG\r\n\x1a\n' + part(b'IHDR', head)
+                  + part(b'IDAT', zlib.compress(raw)) + part(b'IEND', b''))
+          def orb(n, c):
+              m = (n - 1) / 2
+              return [''.join(c if (x-m)**2 + (y-m)**2 <= (n/4)**2 + 1 else '.' for x in range(n)) for y in range(n)]
+          gun = ['.'*16]*5 + ['aa..aaaaaaaaa...', '.aaabbbbbbbbba..', '..accdddddbbba..',
+              '.aaabbbbbbbbba..', 'aa..aaaaaaaaa...', '.........acca...', '.........acca...',
+              '..........aa....'] + ['.'*16]*3
+          png('portal_gun.png', gun)
+          png('icon.png', gun)
+          items = [{"key":"portal_gun","name":"PORTAL GUN","texture":"portal_gun.png","like":"iron_bar"}]
+          for key, c in (('blue','d'), ('orange','e')):
+              png(key + '_orb.png', orb(16, c))
+              png(key + '_orb_flying.png', orb(8, c))
+              items.append({"key":key+"_orb","name":key.upper()+" ORB","texture":key+"_orb.png","like":"arrow",
+                  "extraTextures":[key+"_orb_flying.png"],"properties":{"arrowDamage":0,"arrowSpeed":1.2}})
+          mod = {"id":"portal","name":"Portal Gun","version":"1.0","author":"Gun Mod",
+              "description":"Portal gun that works like a bow.","items":items,
+              "recipes":[{"result":"portal:portal_gun","count":1,
+                  "ingredients":[["iron_bar",4],["gold_bar",2],["ruby",1]]}],
+              "structures":[],"plants":[],"smeltinggroup":[],
+              "classedex":"portal.PortalMod","dexfile":"portal.dex"}
+          json.dump(mod, open('out/mod/mod.json', 'w'), indent=2)
+          PY
 
       - uses: actions/upload-artifact@v4
         with:
