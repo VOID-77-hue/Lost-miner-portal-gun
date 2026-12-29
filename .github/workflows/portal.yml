@@ -53,7 +53,7 @@ jobs:
           mod = {"id":"portal","name":"Portal Gun","version":"1.0","author":"Gun Mod",
               "description":"Portal gun that works like a bow.","items":items,
               "recipes":[{"result":"portal:portal_gun","count":1,
-                  "ingredients":[["iron_bar",8],["gold_bar",5],["chip",1],["-46",2]]}],
+                  "ingredients":[["iron_bar",8],["gold_bar",5],["chip",1],["ruby",2]]}],
               "structures":[],"plants":[],"smeltinggroup":[],
               "classedex":"portal.PortalMod","dexfile":"portal.dex"}
           json.dump(mod, open('out/mod/mod.json', 'w'), indent=2)
